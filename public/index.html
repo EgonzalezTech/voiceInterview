@@ -1,0 +1,228 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Voice → Live Text (OpenAI)</title>
+  <style>
+    :root{
+      --base-font: 18px;          /* tipografía base */
+      --textarea-font: 16.5px;
+      --h1-font: 28px;
+      --h3-font: 20px;
+      /* Alturas mínimas ajustables de cada textarea */
+      --transcript-min-h: 100px;  /* <-- controla Final transcript */
+      --reply-min-h: 350px;       /* <-- controla Assistant reply */
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      max-width: 980px;
+      margin: 2rem auto;
+      line-height: 1.6;
+      font-size: var(--base-font);
+      color: #111;
+      padding: 0 12px;
+    }
+    h1 { font-size: var(--h1-font); margin: 0 0 .75rem; }
+    h3 { font-size: var(--h3-font); margin: 1rem 0 .5rem; }
+    button {
+      padding: .8rem 1.2rem;
+      margin-right: .6rem;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      background: #fff;
+      cursor: pointer;
+    }
+    button[disabled] { opacity: .6; cursor: not-allowed; }
+    button:hover:not([disabled]) { background:#f6f6f6; }
+    label input { font-size: 16px; padding: .5rem .6rem; border-radius: 8px; border: 1px solid #ccc; width: 60%; }
+    textarea {
+      width: 100%;
+      font-size: var(--textarea-font);
+      line-height: 1.6;
+      padding: .9rem 1rem;
+      border-radius: 12px;
+      border: 1px solid #d0d0d0;
+      background: #fff;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus { border-color: #999; }
+    /* Alturas mínimas distintas por id */
+    #transcript { min-height: var(--transcript-min-h); }
+    #reply      { min-height: var(--reply-min-h); }
+    .small { font-size: .95rem; color: #555; }
+    #status { margin:.8rem 0; color:#333; }
+    #timer  { margin-left: .5rem; color:#666; font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 760px){
+      :root{
+        --base-font: 17px;
+        --transcript-min-h: 160px;
+        --reply-min-h: 280px;
+      }
+      label input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Voice → Live Text (English only)</h1>
+  <p class="small">Press <b>Start</b>, speak in English, and then <b>Stop</b>. You’ll see the final transcript and the assistant’s reply streaming in English.</p>
+  <p>
+    <label>Persona (optional):
+      <input id="persona" placeholder="Be more technical and provide commands...">
+    </label>
+  </p>
+  <button id="btn">🎙️ Start</button>
+  <span id="status"></span><span id="timer"></span>
+
+  <!-- Final transcript arriba con altura controlada -->
+  <h3>Final transcript</h3>
+  <textarea id="transcript" readonly></textarea>
+
+  <!-- Respuesta del asistente debajo -->
+  <h3>Assistant reply (streaming)</h3>
+  <textarea id="reply" readonly></textarea>
+
+  <script>
+    const btn = document.getElementById('btn');
+    const statusEl = document.getElementById('status');
+    const timerEl  = document.getElementById('timer');
+    const personaInput = document.getElementById('persona');
+    const transcriptEl = document.getElementById('transcript');
+    const replyEl = document.getElementById('reply');
+
+    let rec, recording = false, stream, ws;
+
+    // ---- timer helpers ----
+    let t0 = null, timerHandle = null;
+    function startTimer() {
+      stopTimer();
+      t0 = performance.now();
+      timerHandle = setInterval(() => {
+        const s = ((performance.now() - t0) / 1000).toFixed(1);
+        timerEl.textContent = `⏱ ${s}s`;
+      }, 100);
+    }
+    function stopTimer() {
+      if (timerHandle) clearInterval(timerHandle);
+      timerHandle = null;
+      t0 = null;
+      timerEl.textContent = "";
+    }
+
+    function setUIRecording(isRec) {
+      recording = isRec;
+      btn.textContent = isRec ? "⏹ Stop" : "🎙️ Start";
+      personaInput.disabled = isRec;
+      btn.disabled = false;
+      if (isRec) stopTimer(); // nunca medimos mientras graba
+    }
+
+    function connectWS() {
+      return new Promise((resolve, reject) => {
+        const socket = new WebSocket(`ws://${location.host}/ws`);
+        let settled = false;
+
+        socket.onopen = () => { settled = true; resolve(socket); };
+        socket.onerror = (e) => { if (!settled) { settled = true; reject(e); } };
+        socket.onclose = () => {
+          if (recording) {
+            setUIRecording(false);
+            statusEl.textContent = "Connection closed. Please start again.";
+            stopTimer();
+          }
+        };
+        socket.onmessage = (evt) => {
+          try {
+            const data = JSON.parse(evt.data);
+            if (data.type === 'status') {
+              statusEl.textContent = data.message || '';
+            } else if (data.type === 'transcript_done') {
+              transcriptEl.value = data.text || '';
+              transcriptEl.scrollTop = transcriptEl.scrollHeight;
+            } else if (data.type === 'reply_delta') {
+              replyEl.value += data.text || '';
+              replyEl.scrollTop = replyEl.scrollHeight;
+            } else if (data.type === 'reply_done') {
+              statusEl.textContent = "Done ✅";
+              stopTimer();
+            } else if (data.type === 'error') {
+              statusEl.textContent = "Error ❌ " + (data.message || '');
+              console.error(data.message);
+              stopTimer();
+            }
+          } catch (e) { /* ignore */ }
+        };
+      });
+    }
+
+    btn.onclick = async () => {
+      btn.disabled = true;
+
+      if (!recording) {
+        // Open WS
+        try { ws = await connectWS(); } catch (e) { alert("WS failed"); btn.disabled = false; return; }
+
+        // Ask mic (mejoras de audio: NS, EC, AGC + 1 canal)
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              channelCount: 1,
+              noiseSuppression: true,
+              echoCancellation: true,
+              autoGainControl: true
+            }
+          });
+        } catch (e) {
+          alert("Allow microphone in your browser.");
+          btn.disabled = false;
+          return;
+        }
+
+        // MediaRecorder config (forzar webm/opus si existe) + mayor bitrate
+        const want = 'audio/webm;codecs=opus';
+        if (!MediaRecorder.isTypeSupported(want)) {
+          alert("Please use Chrome or Edge. Your browser does not support 'audio/webm;codecs=opus'.");
+          try { ws.close(); } catch {}
+          btn.disabled = false;
+          return;
+        }
+        rec = new MediaRecorder(stream, { mimeType: want, audioBitsPerSecond: 160000 });
+
+        rec.ondataavailable = e => {
+          if (e.data.size && ws && ws.readyState === 1) {
+            e.data.arrayBuffer().then(buf => ws.send(buf));
+          }
+        };
+
+        // Avisar al servidor ANTES de grabar
+        ws.send(JSON.stringify({ type: "control", action: "start", persona: personaInput.value || "" }));
+
+        rec.start(600); // 600–800ms; si notas latencia, baja a 500ms
+
+        // UI
+        transcriptEl.value = "";
+        replyEl.value = "";
+        statusEl.textContent = "Recording… speak now (English).";
+        setUIRecording(true);
+        btn.disabled = false;
+      } else {
+        // Stop recording + mic tracks
+        try { rec.stop(); } catch {}
+        try { stream.getTracks().forEach(t => t.stop()); } catch {}
+        setUIRecording(false);
+        statusEl.textContent = "Processing…";
+        startTimer(); // medir desde que empezamos a procesar
+
+        // Pedir al servidor que transcriba y responda
+        if (ws && ws.readyState === 1) {
+          ws.send(JSON.stringify({ type: "control", action: "stop" }));
+        }
+        btn.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>

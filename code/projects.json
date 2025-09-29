@@ -1,0 +1,34 @@
+[
+  {
+    "id": "job-portal",
+    "title": "React + Supabase Job Portal",
+    "summary": "Job portal with React frontend and Supabase backend (auth, CRUD, filters).",
+    "stack": ["React", "Supabase", "JavaScript", "Auth", "CRUD"],
+    "results": ["Shipped on time", "Clear docs", "Basic tests"],
+    "keywords": ["job portal", "supabase", "react portal", "react job"]
+  },
+  {
+    "id": "nextjs-shop",
+    "title": "Next.js E-commerce Demo",
+    "summary": "E-commerce demo using Next.js with simple product pages and cart flow.",
+    "stack": ["Next.js", "React", "SSR/SSG", "JavaScript"],
+    "results": ["Clean components", "Faster load", "Simple releases"],
+    "keywords": ["nextjs", "next.js", "ecommerce", "shop", "store"]
+  },
+  {
+    "id": "wordpress-solutions",
+    "title": "WordPress Solutions",
+    "summary": "Custom WordPress sites and tweaks for client needs.",
+    "stack": ["PHP", "WordPress", "MySQL"],
+    "results": ["Better usability", "Clear handoffs", "Stable updates"],
+    "keywords": ["wordpress", "php", "wp"]
+  },
+  {
+    "id": "sinsa-enterprise",
+    "title": "Enterprise Apps at SINSA",
+    "summary": "Supported internal enterprise applications and documentation.",
+    "stack": ["Docs", "Issue tracking", "Testing"],
+    "results": ["Improved efficiency 96%", "Reduced downtime 95%"],
+    "keywords": ["sinsa", "enterprise apps", "internal apps"]
+  }
+]
