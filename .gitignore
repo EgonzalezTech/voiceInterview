@@ -1,0 +1,71 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+.eggs/
+.dist-info/
+build/
+dist/
+pip-wheel-metadata/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Virtual envs
+.venv/
+venv/
+env/
+ENV/
+*.envrc
+
+# --- IDE / Editor ---
+# PyCharm / IntelliJ
+.idea/
+*.iml
+# VSCode (por si acaso)
+.vscode/
+
+# --- Sistema operativo ---
+.DS_Store
+Thumbs.db
+
+# --- Logs / tmp ---
+*.log
+logs/
+tmp/
+.cache/
+.mypy_cache/
+.pyre/
+.pytype/
+
+# --- Config locales / credenciales ---
+# IMPORTANT: no subir secretos
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.p12
+*.cert
+*.crt
+*.der
+*.keystore
+*.jks
+
+# --- Herramientas / Tests ---
+.tox/
+.nox/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- Node/Front (por si hay UI) ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
