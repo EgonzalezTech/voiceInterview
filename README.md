@@ -3,6 +3,13 @@ Voice-Helper — Speak → Transcript → AI Answer (Interview Practice)
 A tiny web app to practice interviews. You press Start, speak your question, get a local transcription (faster-whisper), and then a LLM answer 
 (default: Ollama running locally). Includes a processing timer and an interview-ready prompt that outputs 5–6 lines in simple English using STAR.
 
+<img width="900" height="714" alt="image" src="https://github.com/user-attachments/assets/3ff8f51d-6e5e-40f5-abc5-1e8fc0f1fba1" />
+<img width="929" height="742" alt="image" src="https://github.com/user-attachments/assets/39956934-a41d-4c5f-b97e-9408ee92ef03" />
+<img width="911" height="732" alt="image" src="https://github.com/user-attachments/assets/143b5f8e-7c26-48db-a969-b6c81110edb5" />
+
+
+
+
 Features
 
 🎙️ In-browser recording (Web Audio + MediaRecorder).
